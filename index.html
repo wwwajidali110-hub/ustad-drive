@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ustad Drive</title>
+<meta name="claude:search" content="A private encrypted cloud-drive style file manager, like a mini Google Drive or OneDrive. Upload files, make folders, move, trash and restore, preview images, PDF, video, audio and text, and download. Locked with a PIN and AES encryption. Files stay in this browser only.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7fb;--card:#fff;--tx:#1d2433;--mu:#6b7385;--ac:#2f6bff;--bd:#e3e6ee;--rd:#d9304f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12151c;--card:#1b2029;--tx:#e8ebf2;--mu:#8e97ab;--ac:#5b8cff;--bd:#2b3240}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12151c;--card:#1b2029;--tx:#e8ebf2;--mu:#8e97ab;--ac:#5b8cff;--bd:#2b3240}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 12px}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}button.d{background:var(--rd);border-color:var(--rd);color:#fff}
+input[type=text],input[type=password]{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 12px;width:100%}
+#lock{min-height:80vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:24px;width:min(340px,100%);text-align:center}
+.box h2{margin:0 0 6px}.box p{color:var(--mu);margin:0 0 14px;font-size:14px}.box input{margin-bottom:10px;text-align:center;letter-spacing:6px}
+#app{max-width:900px;margin:0 auto;padding:14px}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.top h1{font-size:20px;margin:0;flex:1}
+.tools{display:flex;gap:8px;margin-bottom:6px}.tools input{flex:1}
+.crumbs{display:flex;gap:4px;flex-wrap:wrap;align-items:center;color:var(--mu);font-size:14px;margin:8px 0}.crumbs a{color:var(--ac);cursor:pointer}
+.sel{display:none;gap:8px;align-items:center;background:var(--card);border:1px solid var(--ac);border-radius:12px;padding:8px;margin-bottom:8px;flex-wrap:wrap}
+.bar{height:6px;background:var(--bd);border-radius:6px;overflow:hidden;margin:6px 0 2px}.bar i{display:block;height:100%;background:var(--ac)}
+#drop{border:2px dashed var(--bd);border-radius:14px;padding:6px;min-height:260px;background:var(--card)}#drop.on{border-color:var(--ac)}
+.row{display:flex;align-items:center;gap:8px;padding:9px 6px;border-bottom:1px solid var(--bd)}.row:last-child{border:0}
+.row input[type=checkbox]{width:18px;height:18px;flex:none}
+.ic{font-size:24px;width:30px;text-align:center}
+.nm{flex:1;min-width:0;cursor:pointer}.nm b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nm small{color:var(--mu)}
+.acts{display:flex;gap:4px}.acts button{padding:5px 8px;font-size:13px}
+.empty{text-align:center;color:var(--mu);padding:50px 10px}
+#pv{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+#pv .in{background:var(--card);border-radius:14px;max-width:96vw;width:min(760px,96vw);max-height:90vh;padding:12px;overflow:auto}
+#pv img,#pv video{max-width:100%;max-height:70vh;display:block;margin:8px auto}#pv audio{width:100%;margin:10px 0}
+#pv iframe{width:100%;height:68vh;border:0;margin-top:8px;background:#fff}
+#pv pre{white-space:pre-wrap;word-break:break-word;max-height:65vh;overflow:auto;margin:8px 0}
+.mv{display:block;width:100%;text-align:left;margin:4px 0}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:20px;display:none;font-size:14px;z-index:30;max-width:90vw;text-align:center}
+</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6bff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ustad Drive"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"></head>
+<body>
+<div id="lock" hidden><div class="box"><h2>🔒 Ustad Drive</h2><p id="lp"></p>
+<input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
+<button class="p" id="go" style="width:100%">Unlock</button></div></div>
+
+<div id="app" hidden>
+<div class="top"><h1>☁️ Ustad Drive</h1><button class="p" id="up">⬆ Upload</button><button id="nf">📁 New</button><button id="tr">🗑 Trash</button><button id="lk">Lock</button></div>
+<div class="tools"><input type="text" id="q" placeholder="🔍 Search…"><select id="so"><option value="n">Name</option><option value="d">Newest</option><option value="s">Size</option></select></div>
+<div class="sel" id="sel"><b id="sc"></b><button id="bm">Move</button><button id="bt" class="d">Trash</button><button id="br">Restore</button><button id="bf" class="d">Delete forever</button><button id="bx">✕</button></div>
+<div class="crumbs" id="cr"></div>
+<div id="drop"></div>
+<div class="bar"><i id="us" style="width:0"></i></div><small id="ut" style="color:var(--mu)"></small>
+<small style="display:block;color:var(--mu);margin-top:8px">🔐 Files AES-256 se encrypt hoke sirf is browser/device mein save hoti hain. PIN bhool gaye to recover nahi hoga. Idle 5 min baad auto-lock.</small>
+</div>
+<input type="file" id="fi" multiple hidden>
+<div id="pv"><div class="in"><div id="pvb"></div><div style="text-align:right;margin-top:8px"><button id="pvx">Close</button></div></div></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var db,key,cwd=null,items=[],dl=null,view='drive',selected={},purl=null;
+var TE=new TextEncoder(),TD=new TextDecoder();
+function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2800)}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function b64(u){var s='';new Uint8Array(u).forEach(function(c){s+=String.fromCharCode(c)});return btoa(s)}
+function unb64(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
+async function sha(s){var b=await crypto.subtle.digest('SHA-256',TE.encode('ustad:'+s));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
+async function derive(pin,salt){var k=await crypto.subtle.importKey('raw',TE.encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:200000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function enc(buf){var iv=crypto.getRandomValues(new Uint8Array(12));var d=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,buf);return{iv:iv,d:d}}
+function dec(r){return crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv},key,r.d)}
+function openDB(name,ver,up){return new Promise(function(res,rej){var r=indexedDB.open(name,ver);r.onupgradeneeded=function(){up(r.result)};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+function st(s,m){return db.transaction(s,m).objectStore(s)}
+function idb(req){return new Promise(function(res,rej){req.onsuccess=function(){res(req.result)};req.onerror=function(){rej(req.error)}})}
+async function saveMeta(o){var e=await enc(TE.encode(JSON.stringify(o)));await idb(st('m','readwrite').put({id:o.id,iv:e.iv,d:e.d}))}
+async function saveBlob(id,buf){var e=await enc(buf);await idb(st('b','readwrite').put({id:id,iv:e.iv,d:e.d}))}
+async function loadMeta(){var rows=await idb(st('m','readonly').getAll());var out=[];for(var i=0;i<rows.length;i++){try{out.push(JSON.parse(TD.decode(await dec(rows[i]))))}catch(e){}}return out}
+async function getBlob(o){var r=await idb(st('b','readonly').get(o.id));return new Blob([await dec(r)],{type:o.mime||'application/octet-stream'})}
+async function purge(id){var kids=items.filter(function(x){return x.parent===id});for(var i=0;i<kids.length;i++)await purge(kids[i].id);await idb(st('m','readwrite').delete(id));await idb(st('b','readwrite').delete(id));items=items.filter(function(x){return x.id!==id})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function fmt(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function byId(id){return items.find(function(x){return x.id===id})}
+function icon(o){if(o.type==='folder')return '📁';var m=o.mime||'',n=o.name.toLowerCase();if(m.indexOf('image')==0)return '🖼️';if(m.indexOf('video')==0)return '🎞️';if(m.indexOf('audio')==0)return '🎵';if(/pdf$/.test(n))return '📕';if(/docx?$/.test(n))return '📘';if(/xlsx?$|csv$/.test(n))return '📗';if(/pptx?$/.test(n))return '📙';if(/zip$|rar$|7z$/.test(n))return '🗜️';return '📄'}
+function inTrash(o){var p=o;while(p){if(p.trashed)return true;p=byId(p.parent)}return false}
+function ids(){return Object.keys(selected).filter(function(k){return selected[k]})}
+
+async function refresh(){
+  var q=$('q').value.trim().toLowerCase(),list;
+  if(view==='trash')list=items.filter(function(o){return o.trashed});
+  else if(q)list=items.filter(function(o){return !inTrash(o)&&o.name.toLowerCase().indexOf(q)>=0});
+  else list=items.filter(function(o){return o.parent===cwd&&!o.trashed});
+  var s=$('so').value;
+  list.sort(function(a,b){if(a.type!==b.type)return a.type==='folder'?-1:1;if(s==='d')return b.created-a.created;if(s==='s')return (b.size||0)-(a.size||0);return a.name.localeCompare(b.name)});
+  var h='';
+  list.forEach(function(o){
+    h+='<div class="row" data-id="'+o.id+'"><input type="checkbox" data-a="ck"'+(selected[o.id]?' checked':'')+'><div class="ic">'+icon(o)+'</div><div class="nm" data-a="open"><b>'+esc(o.name)+'</b><small>'+(o.type==='folder'?'Folder':fmt(o.size)+' · '+new Date(o.created).toLocaleDateString())+'</small></div><div class="acts">'+(view==='trash'?'<button data-a="rs">Restore</button>':(o.type==='file'?'<button data-a="dl">⬇</button>':'')+'<button data-a="rn">✏️</button>')+'</div></div>';
+  });
+  $('drop').innerHTML=h||'<div class="empty">'+(view==='trash'?'🗑<br>Trash khali hai.':'📂<br>Yahan abhi kuch nahi.<br>Files drag &amp; drop karo ya Upload dabao.')+'</div>';
+  var c=[],p=cwd;while(p){var f=byId(p);if(!f)break;c.unshift(f);p=f.parent}
+  var cr=view==='trash'?'<b>Trash</b> (permanent delete se pehle yahan restore kar sakte ho)':'<a data-c="">My Drive</a>';
+  if(view!=='trash')c.forEach(function(f){cr+=' › <a data-c="'+f.id+'">'+esc(f.name)+'</a>'});
+  $('cr').innerHTML=cr;
+  $('tr').textContent=view==='trash'?'← Drive':'🗑 Trash';
+  var n=ids().length;$('sel').style.display=n?'flex':'none';$('sc').textContent=n+' selected';
+  $('bm').style.display=$('bt').style.display=view==='trash'?'none':'';$('br').style.display=$('bf').style.display=view==='trash'?'':'none';
+  var used=items.reduce(function(s,o){return s+(o.size||0)},0),quota=0;
+  try{var e=await navigator.storage.estimate();quota=e.quota||0}catch(x){}
+  $('ut').textContent=fmt(used)+' used'+(quota?' of ~'+fmt(quota)+' available':'');
+  $('us').style.width=(quota?Math.max(1,Math.min(100,used/quota*100)):0)+'%';
+}
+
+async function addFiles(files){
+  var n=0;
+  for(var i=0;i<files.length;i++){var f=files[i];
+    try{var o={id:uid(),parent:view==='trash'?null:cwd,type:'file',name:f.name,size:f.size,mime:f.type,created:Date.now()};
+      await saveBlob(o.id,await f.arrayBuffer());await saveMeta(o);items.push(o);n++}
+    catch(e){toast('Save fail: '+f.name+' (space ya memory kam ho sakti hai)')}}
+  if(n)toast(n+' file(s) encrypt hoke save ho gayi');
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  refresh();
+}
+
+function closePv(){$('pv').style.display='none';$('pvb').innerHTML='';if(purl){URL.revokeObjectURL(purl);purl=null}}
+async function preview(o){
+  var b=$('pvb');b.innerHTML='<b>'+esc(o.name)+'</b>';$('pv').style.display='flex';
+  var blob=await getBlob(o),m=o.mime||'',n=o.name.toLowerCase(),el;
+  function fail(){var p=document.createElement('p');p.style.color='var(--mu)';p.textContent='Is file ka preview yahan nahi chal saka. Download button use karo.';b.appendChild(p)}
+  if(m.indexOf('text')==0||/\.(txt|md|json|csv|js|py|html|css|xml|log)$/.test(n)){el=document.createElement('pre');el.textContent=(await blob.text()).slice(0,80000);b.appendChild(el);return}
+  if(m.indexOf('image')==0){var r=new FileReader();r.onload=function(){var im=new Image();im.src=r.result;b.appendChild(im)};r.readAsDataURL(blob);return}
+  purl=URL.createObjectURL(blob);
+  if(m.indexOf('video')==0||m.indexOf('audio')==0){el=document.createElement(m.indexOf('video')==0?'video':'audio');el.controls=true;el.src=purl;el.onerror=function(){el.remove();fail()};b.appendChild(el)}
+  else if(m==='application/pdf'||/\.pdf$/.test(n)){el=document.createElement('iframe');el.src=purl;b.appendChild(el);var pb=document.createElement('p');pb.style.cssText='color:var(--mu);font-size:13px';pb.textContent='Agar PDF blank dikhe to Download use karo.';b.appendChild(pb)}
+  else fail();
+}
+async function download(o){
+  if(!dl){var bl=await getBlob(o),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=o.name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);return}
+  try{await dl.save({filename:o.name,data:await getBlob(o)})}
+  catch(e){toast(e&&e.code==='declined'?'Download cancel hua':(e&&e.code==='rejected_extension'?'Ye file type download allow nahi hai':'Download nahi ho saka'))}
+}
+async function setTrash(list,v){for(var i=0;i<list.length;i++){var o=byId(list[i]);if(o){o.trashed=v||undefined;if(v)o.trashedAt=Date.now();await saveMeta(o)}}selected={};refresh()}
+
+function rename(o){
+  var nm=document.querySelector('.row[data-id="'+o.id+'"] .nm');nm.innerHTML='<input type="text" value="'+esc(o.name)+'" style="padding:6px 10px">';
+  var i=nm.firstChild,cancel=false;i.focus();i.select();
+  function fin(){var v=i.value.trim();if(!cancel&&v&&v!==o.name){o.name=v;saveMeta(o).then(refresh)}else refresh()}
+  i.addEventListener('keydown',function(e){if(e.key==='Enter')i.blur();if(e.key==='Escape'){cancel=true;i.blur()}});
+  i.addEventListener('blur',fin);
+}
+function moveDialog(){
+  var sel=ids();function bad(f){var p=f;while(p){if(sel.indexOf(p.id)>=0)return true;p=byId(p.parent)}return false}
+  function path(f){var s=[],p=f;while(p){s.unshift(p.name);p=byId(p.parent)}return 'My Drive / '+s.join(' / ')}
+  var h='<b>Kahan move karna hai?</b><button class="mv" data-to="">📁 My Drive</button>';
+  items.filter(function(o){return o.type==='folder'&&!inTrash(o)&&!bad(o)}).sort(function(a,b){return path(a).localeCompare(path(b))}).forEach(function(f){h+='<button class="mv" data-to="'+f.id+'">📁 '+esc(path(f).replace('My Drive / ',''))+'</button>'});
+  $('pvb').innerHTML=h;$('pv').style.display='flex';
+  $('pvb').onclick=async function(e){var t=e.target.closest('[data-to]');if(!t)return;var to=t.dataset.to||null;
+    for(var i=0;i<sel.length;i++){var o=byId(sel[i]);if(o){o.parent=to;await saveMeta(o)}}
+    $('pvb').onclick=null;closePv();selected={};toast('Move ho gaya');refresh()};
+}
+
+$('drop').addEventListener('click',function(e){
+  var row=e.target.closest('.row');if(!row)return;var a=e.target.closest('[data-a]');if(!a)return;
+  var o=byId(row.dataset.id);if(!o)return;var act=a.dataset.a;
+  if(act==='ck'){selected[o.id]=a.checked;refresh()}
+  else if(act==='open'){if(view==='trash'){toast('Pehle restore karo');return}if(o.type==='folder'){cwd=o.id;$('q').value='';refresh()}else preview(o)}
+  else if(act==='dl')download(o);else if(act==='rn')rename(o);else if(act==='rs')setTrash([o.id],false);
+});
+$('cr').addEventListener('click',function(e){var c=e.target.closest('[data-c]');if(c){cwd=c.dataset.c||null;$('q').value='';refresh()}});
+$('q').addEventListener('input',refresh);$('so').onchange=refresh;
+$('up').onclick=function(){$('fi').click()};
+$('fi').onchange=function(){addFiles(Array.from(this.files));this.value=''};
+$('nf').onclick=async function(){var o={id:uid(),parent:cwd,type:'folder',name:'New folder',created:Date.now(),size:0};await saveMeta(o);items.push(o);view='drive';await refresh();rename(o)};
+$('tr').onclick=function(){view=view==='trash'?'drive':'trash';selected={};refresh()};
+$('lk').onclick=function(){location.reload()};
+$('pvx').onclick=function(){$('pvb').onclick=null;closePv()};
+$('pv').addEventListener('click',function(e){if(e.target===this)$('pvx').click()});
+$('bx').onclick=function(){selected={};refresh()};
+$('bt').onclick=function(){setTrash(ids(),true);toast('Trash mein bhej diya')};
+$('br').onclick=function(){setTrash(ids(),false)};
+$('bm').onclick=moveDialog;
+$('bf').onclick=async function(){var n=ids().length;if(!this.dataset.s){this.dataset.s=1;this.textContent='Pakka? ('+n+')';var b=this;setTimeout(function(){delete b.dataset.s;b.textContent='Delete forever'},3000);return}
+  delete this.dataset.s;this.textContent='Delete forever';var l=ids();for(var i=0;i<l.length;i++)await purge(l[i]);selected={};toast('Hamesha ke liye delete');refresh()};
+var d=$('drop');
+['dragenter','dragover'].forEach(function(t){d.addEventListener(t,function(e){e.preventDefault();d.classList.add('on')})});
+['dragleave','drop'].forEach(function(t){d.addEventListener(t,function(e){e.preventDefault();d.classList.remove('on')})});
+d.addEventListener('drop',function(e){if(e.dataTransfer&&e.dataTransfer.files.length)addFiles(Array.from(e.dataTransfer.files))});
+
+var idle;function bump(){clearTimeout(idle);idle=setTimeout(function(){location.reload()},300000)}
+['click','keydown','touchstart','mousemove'].forEach(function(t){document.addEventListener(t,bump,{passive:true})});
+
+async function migrate(){
+  try{var old=await openDB('ustad-drive',1,function(x){x.createObjectStore('items',{keyPath:'id'})});
+    var rows=await idb(old.transaction('items','readonly').objectStore('items').getAll());
+    for(var i=0;i<rows.length;i++){var r=rows[i],o={id:r.id,parent:r.parent,type:r.type,name:r.name,size:r.size||0,mime:r.mime,created:r.created};
+      if(r.blob)await saveBlob(o.id,await r.blob.arrayBuffer());await saveMeta(o)}
+    old.close();indexedDB.deleteDatabase('ustad-drive')}catch(e){}
+}
+async function start(){
+  $('lock').hidden=true;$('app').hidden=false;bump();
+  try{db=await openDB('ustad-drive2',1,function(x){x.createObjectStore('m',{keyPath:'id'});x.createObjectStore('b',{keyPath:'id'})})}catch(e){$('drop').innerHTML='<div class="empty">Browser storage available nahi hai.</div>';return}
+  if(start.mig){await migrate();ls('ud_pin',null)}
+  items=await loadMeta();refresh();
+  try{dl=(window.claude&&claude.use)?await claude.use('downloads'):null}catch(e){dl=null}
+}
+$('lp').textContent=ls('ud_salt')||ls('ud_pin')?'PIN daalo':'Naya PIN set karo (4+ digits). Isi se files encrypt hongi.';
+async function tryPin(){
+  var v=$('pin').value;if(v.length<4){toast('Kam az kam 4 digits');return}
+  $('go').disabled=true;
+  try{
+    var salt=ls('ud_salt'),ver=ls('ud_ver');
+    if(salt&&ver){key=await derive(v,unb64(salt));var j=JSON.parse(ver);try{await dec({iv:unb64(j.iv),d:unb64(j.d)})}catch(e){key=null;toast('Ghalat PIN');$('pin').value='';return}}
+    else{
+      var legacy=ls('ud_pin');if(legacy&&legacy!==await sha(v)){toast('Ghalat PIN');$('pin').value='';return}
+      var s=crypto.getRandomValues(new Uint8Array(16));key=await derive(v,s);var e=await enc(TE.encode('ok'));
+      ls('ud_salt',b64(s));ls('ud_ver',JSON.stringify({iv:b64(e.iv),d:b64(e.d)}));start.mig=!!legacy;
+    }
+    start();
+  }finally{$('go').disabled=false}
+}
+$('lock').hidden=false;
+$('go').onclick=tryPin;$('pin').addEventListener('keydown',function(e){if(e.key==='Enter')tryPin()});
+})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
+</body>
+</html>
